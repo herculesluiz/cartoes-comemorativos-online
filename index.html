@@ -198,12 +198,19 @@ const SUPABASE_URL = 'https://cejtbrdbawgysuujcbih.supabase.co';
 const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlanRicmRiYXdneXN1dWpjYmloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNDU5NTEsImV4cCI6MjExMzcyMTk1MX0.SgUB7hpWxKBSmCzGaJixwlguiUW_cyBWkuxtLC92Qsk';
 async function registrarGeracao(){
   let local = {};
-  try{
-    const r = await fetch('https://ipapi.co/json/');
-    const d = await r.json();
-    if(d) local = {cidade:d.city || null, uf:d.region_code || null,
-                    lat:d.latitude || null, lon:d.longitude || null};
-  }catch(e){}
+  const fontes = [
+    ['https://ipwho.is/', d => d && d.success && {cidade:d.city, uf:d.region_code, lat:d.latitude, lon:d.longitude}],
+    ['https://get.geojs.io/v1/ip/geo.json', d => d && d.latitude && {cidade:d.city, uf:d.region, lat:parseFloat(d.latitude), lon:parseFloat(d.longitude)}],
+    ['https://ipapi.co/json/', d => d && d.latitude && {cidade:d.city, uf:d.region_code, lat:d.latitude, lon:d.longitude}]
+  ];
+  for(const [url, extrair] of fontes){
+    try{
+      const r = await fetch(url);
+      if(!r.ok) continue;
+      const achado = extrair(await r.json());
+      if(achado && achado.lat){ local = achado; break; }
+    }catch(e){}
+  }
   try{
     await fetch(SUPABASE_URL + '/rest/v1/cartoes_gerados', {
       method:'POST',
