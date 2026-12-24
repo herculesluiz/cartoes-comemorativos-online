@@ -85,6 +85,7 @@ const CARTOES = [{"nome": "Presépio", "img": "data:image/jpeg;base64,/9j/4AAQSk
 let atual = 0;
 const fundos = CARTOES.map(c => { const i = new Image(); i.src = c.img; return i; });
 const cv = document.getElementById('cartao'), ctx = cv.getContext('2d');
+let assinatura = '';
 const nomeEl = document.getElementById('nome'), msgEl = document.getElementById('msg'),
       usarMsg = document.getElementById('usarMsg');
 const modelos = document.getElementById('modelos');
@@ -140,7 +141,13 @@ function desenhar(){
   const mensagem = (usarMsg.checked && msgEl.value.trim()) ? msgEl.value.trim() : c.mensagem;
   const linhas = quebrar(mensagem, '37px Georgia, serif', cx > 600 ? 600 : 760);
   for(const l of linhas){ centro(l, cx, y, '37px Georgia, serif', c.texto); y += 54; }
-  centro('Com carinho, Hércules', cx > 600 ? 770 : 540, 1245, 'italic 44px Georgia, serif', c.destaque);
+  if(assinatura){
+    const sx = cx > 600 ? 770 : 540;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
+    centro('Com carinho, ' + assinatura, sx, 1245, 'italic bold 46px Georgia, serif', c.destaque);
+    ctx.restore();
+  }
 }
 fundos.forEach(i => i.onload = desenhar);
 nomeEl.addEventListener('input', desenhar);
@@ -332,6 +339,10 @@ function nomePreenchido(){
   const acaoOriginal = botao.onclick;
   botao.onclick = e => {
     if(!nomePreenchido()) return;
+    const resp = prompt('Quer assinar o cartão com seu nome? Digite seu nome ou deixe em branco para ir sem assinatura.', assinatura);
+    if(resp === null) return;
+    assinatura = resp.trim();
+    desenhar();
     registrarGeracao();
     if(acaoOriginal) acaoOriginal(e);
   };
