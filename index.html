@@ -299,6 +299,21 @@ async function atualizarCuriosidades(){
 }
 
 // registra cada geracao (compartilhar ou baixar)
-['whats','email','baixar'].forEach(id =>
-  document.getElementById(id).addEventListener('click', registrarGeracao));
+// exige nome preenchido para gerar/compartilhar e so entao contabiliza
+function nomePreenchido(){
+  if(nomeEl.value.trim()) return true;
+  alert('Digite o nome da pessoa para gerar o cartão.');
+  nomeEl.focus();
+  nomeEl.scrollIntoView({behavior:'smooth', block:'center'});
+  return false;
+}
+['whats','email','baixar'].forEach(id => {
+  const botao = document.getElementById(id);
+  const acaoOriginal = botao.onclick;
+  botao.onclick = e => {
+    if(!nomePreenchido()) return;
+    registrarGeracao();
+    if(acaoOriginal) acaoOriginal(e);
+  };
+});
 </script></body></html>
