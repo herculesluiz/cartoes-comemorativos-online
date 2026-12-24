@@ -77,6 +77,7 @@ button{display:block;width:92%;max-width:440px;margin:10px auto;font-size:19px;f
     <div id="mapa"></div>
     <p class="aviso">Localização aproximada pelo IP, registrada ao gerar o cartão.</p>
   </div>
+  <p class="aviso" id="acessos"></p>
 </section>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -176,6 +177,18 @@ document.getElementById('email').onclick = () => arquivo(f => {
 document.getElementById('baixar').onclick = () => arquivo(baixar);
 marcar();
 
+// contador de acessos (uma vez por visita)
+if(!sessionStorage.getItem('acessoContado')){
+  sessionStorage.setItem('acessoContado', '1');
+  fetch('https://cejtbrdbawgysuujcbih.supabase.co/rest/v1/acessos_site', {
+    method:'POST',
+    headers:{'apikey':'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlanRicmRiYXdneXN1dWpjYmloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNDU5NTEsImV4cCI6MjExMzcyMTk1MX0.SgUB7hpWxKBSmCzGaJixwlguiUW_cyBWkuxtLC92Qsk',
+             'Authorization':'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlanRicmRiYXdneXN1dWpjYmloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNDU5NTEsImV4cCI6MjExMzcyMTk1MX0.SgUB7hpWxKBSmCzGaJixwlguiUW_cyBWkuxtLC92Qsk',
+             'Content-Type':'application/json', 'Prefer':'return=minimal'},
+    body:'{}'
+  }).catch(() => {});
+}
+
 // navegacao entre pagina principal e curiosidades
 const secPrincipal = document.getElementById('principal'),
       secCuriosidades = document.getElementById('curiosidades');
@@ -265,6 +278,14 @@ async function atualizarCuriosidades(){
       ? top.map(([n, q]) => '<li>' + n + ' — ' + q + (q === 1 ? ' cartão' : ' cartões') + '</li>').join('')
       : '<li>Ainda sem nomes registrados</li>';
   });
+  try{
+    const ra = await fetch(SUPABASE_URL + '/rest/v1/acessos_site?select=id',
+      {headers:{'apikey':SUPABASE_ANON, 'Authorization':'Bearer ' + SUPABASE_ANON,
+                'Prefer':'count=exact', 'Range':'0-0'}});
+    const total = (ra.headers.get('content-range') || '').split('/')[1];
+    if(total) document.getElementById('acessos').textContent =
+      '👀 ' + total + (total === '1' ? ' acesso ao site' : ' acessos ao site');
+  }catch(e){}
   if(!mapa){
     mapa = L.map('mapa').setView([-14.2, -51.9], 4);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',
