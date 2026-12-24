@@ -4,35 +4,48 @@
 <title>Cartões Comemorativos Online</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-body{font-family:-apple-system,Georgia,serif;background:#f7f1e3;margin:0;padding:0 16px 16px;text-align:center;color:#3c3a30}
-header{position:sticky;top:0;background:#264a34;color:#fff;margin:0 -16px 14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.2)}
-header .logo{font-weight:700;font-size:17px}
-header nav a{color:#fff;text-decoration:none;margin-left:18px;font-size:16px}
+*{box-sizing:border-box}
+body{font-family:-apple-system,Georgia,serif;background:#f7f1e3;margin:0;padding:0 16px 24px;text-align:center;color:#3c3a30}
+header{position:sticky;top:0;background:#264a34;color:#fff;margin:0 -16px 14px;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.2)}
+header .logo{font-weight:700;font-size:16px;text-align:left}
+header nav a{color:#fff;text-decoration:none;margin-left:16px;font-size:15px;padding:8px 2px}
 header nav a.ativo{text-decoration:underline;text-underline-offset:4px}
+.coluna{max-width:480px;margin:0 auto;text-align:left}
+h1{color:#264a34;font-size:27px;margin:10px 0 4px;text-align:center}
+.sub{font-size:15px;color:#777;margin:0 0 16px;text-align:center}
+.passos{display:flex;justify-content:space-between;margin:0 6px 18px;text-align:center}
+.passos div{flex:1}
+.passos b{display:inline-flex;width:34px;height:34px;border-radius:50%;background:#922028;color:#fff;align-items:center;justify-content:center;font-size:17px}
+.passos span{display:block;font-size:13px;color:#6a675a;margin-top:5px}
+#modelos{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 10px;-webkit-overflow-scrolling:touch}
+#modelos figure{margin:0;flex:0 0 auto;cursor:pointer;text-align:center}
+#modelos img{width:86px;height:108px;object-fit:cover;border-radius:12px;border:3px solid transparent;display:block}
+#modelos figure.sel img{border-color:#25d366}
+#modelos figcaption{font-size:12px;margin-top:5px;max-width:92px;color:#55534a}
+.dica{font-size:13px;color:#999;text-align:center;margin:0 0 18px}
+label.rotulo{display:block;font-size:15px;font-weight:700;margin:16px 0 7px;color:#3c3a30}
+input[type=text],textarea{width:100%;font-size:18px;padding:15px;border:2px solid #c9b98a;border-radius:14px;font-family:inherit;background:#fff}
+input[type=text]:focus,textarea:focus{outline:3px solid rgba(37,211,102,.45);border-color:#25d366}
+textarea{display:none;height:118px;font-size:17px;resize:vertical}
+label.opcao{display:flex;align-items:center;gap:12px;margin:16px 0 0;font-size:16px;cursor:pointer;padding:6px 0}
+label.opcao input{width:26px;height:26px;accent-color:#25d366;flex:0 0 auto}
+canvas{width:100%;border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.25);margin:20px 0 6px;display:block}
+button{width:100%;font-size:19px;font-weight:700;padding:17px;border:0;border-radius:16px;cursor:pointer;margin-top:12px;min-height:56px}
+#whats{background:#25d366;color:#fff}
+.botoes-sec{display:flex;gap:12px}
+.botoes-sec button{flex:1;font-size:16px;padding:14px 8px}
+#email{background:#0b5cad;color:#fff}
+#baixar{background:#264a34;color:#fff}
 #curiosidades{display:none;max-width:640px;margin:0 auto;text-align:left}
 #curiosidades h2{color:#264a34;text-align:center}
-.cartao-stat{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 10px rgba(0,0,0,.08)}
-#total{font-size:44px;font-weight:700;color:#922028;text-align:center}
+.cartao-stat{background:#fff;border-radius:16px;padding:18px;margin:14px 0;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.cartao-stat h3{margin:0 0 12px}
+#total{font-size:46px;font-weight:700;color:#922028;text-align:center}
 .barra{height:18px;background:#eee3cb;border-radius:9px;overflow:hidden;margin:4px 0 12px}
 .barra div{height:100%;background:#25d366}
 #mapa{height:340px;border-radius:12px;z-index:1}
-.aviso{font-size:13px;color:#888;text-align:center}
-h1{color:#264a34;font-size:26px;margin:8px 0 4px}
-.sub{font-size:15px;color:#777;margin:0 0 14px}
-#modelos{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 12px;justify-content:flex-start}
-#modelos figure{margin:0;flex:0 0 auto;cursor:pointer}
-#modelos img{width:86px;height:108px;object-fit:cover;border-radius:10px;border:3px solid transparent}
-#modelos figure.sel img{border-color:#25d366}
-#modelos figcaption{font-size:12px;margin-top:4px;max-width:92px}
-input[type=text],textarea{width:92%;max-width:440px;font-size:19px;padding:14px;border:2px solid #c9b98a;border-radius:12px;text-align:center;font-family:inherit;box-sizing:border-box}
-textarea{display:none;height:110px;text-align:left;font-size:17px}
-label.opcao{display:block;margin:12px auto;font-size:16px}
-canvas{width:92%;max-width:440px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);margin:14px 0}
-button{display:block;width:92%;max-width:440px;margin:10px auto;font-size:19px;font-weight:600;padding:16px;border:0;border-radius:14px;cursor:pointer}
-#whats{background:#25d366;color:#fff}
-#insta{background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff}
-#email{background:#0b5cad;color:#fff}
-#baixar{background:#264a34;color:#fff}
+.aviso{font-size:13px;color:#888;text-align:center;margin-top:14px}
+ol{margin:0;padding-left:24px;line-height:1.9;font-size:16px}
 </style></head><body>
 <header>
   <span class="logo">🎄 Cartões Comemorativos</span>
@@ -41,21 +54,30 @@ button{display:block;width:92%;max-width:440px;margin:10px auto;font-size:19px;f
     <a href="#" id="navCuriosidades">Curiosidades</a>
   </nav>
 </header>
-<section id="principal">
+<section id="principal"><div class="coluna">
 <h1>Cartões Comemorativos Online</h1>
 <p class="sub">Escolha o modelo, digite o nome e compartilhe nas redes sociais.</p>
+<div class="passos">
+  <div><b>1</b><span>Modelo</span></div>
+  <div><b>2</b><span>Nome e mensagem</span></div>
+  <div><b>3</b><span>Compartilhar</span></div>
+</div>
 <div id="modelos"></div>
-<input id="nome" type="text" placeholder="Nome da pessoa" autocomplete="off">
+<p class="dica">← deslize para ver todos os modelos →</p>
+<label class="rotulo" for="nome">Nome de quem recebe</label>
+<input id="nome" type="text" placeholder="Ex.: Maria" autocomplete="off">
 <label class="opcao"><input type="checkbox" id="usarMsg"> Quero escrever minha própria mensagem</label>
 <textarea id="msg" placeholder="Escreva sua mensagem de Natal..."></textarea>
 <label class="opcao"><input type="checkbox" id="usarAssinatura"> Quero assinar o cartão com meu nome</label>
-<input id="assinaturaNome" type="text" placeholder="Seu nome (assinatura)" autocomplete="off" style="display:none">
-<br><canvas id="cartao" width="1080" height="1350"></canvas>
+<input id="assinaturaNome" type="text" placeholder="Ex.: Hércules" autocomplete="off" style="display:none;margin-top:10px">
+<canvas id="cartao" width="1080" height="1350"></canvas>
 <button id="whats">Compartilhar nas redes sociais</button>
+<div class="botoes-sec">
 <button id="email">Compartilhar por e-mail</button>
 <button id="baixar">Baixar imagem</button>
+</div>
 <p class="aviso">Ao gerar um cartão, registramos o modelo escolhido, o nome digitado e a cidade aproximada (pelo IP) apenas para as estatísticas da página Curiosidades.</p>
-</section>
+</div></section>
 <section id="curiosidades">
   <h2>Curiosidades</h2>
   <div class="cartao-stat">
