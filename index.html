@@ -331,10 +331,10 @@ async function atualizarCuriosidades(){
     contagem[g][rotulo] = (contagem[g][rotulo] || 0) + 1;
   });
   [['topFeminino','F'], ['topMasculino','M']].forEach(([id, g]) => {
-    const top = Object.entries(contagem[g]).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    const top = Object.entries(contagem[g]).filter(([, q]) => q >= 3).sort((a, b) => b[1] - a[1]).slice(0, 10);
     document.getElementById(id).innerHTML = top.length
       ? top.map(([n, q]) => '<li>' + n + ' — ' + q + (q === 1 ? ' cartão' : ' cartões') + '</li>').join('')
-      : '<li>Ainda sem nomes registrados</li>';
+      :  '<li>Ainda sem nomes com 3 ou mais registros</li>';
   });
   try{
     const ra = await fetch(SUPABASE_URL + '/rest/v1/acessos_site?select=id',
