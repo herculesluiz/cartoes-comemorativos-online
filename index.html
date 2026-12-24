@@ -148,6 +148,7 @@ function desenhar(){
     centro('Com carinho, ' + assinatura, sx, 1245, 'italic bold 46px Georgia, serif', c.destaque);
     ctx.restore();
   }
+  atualizarArquivo();
 }
 fundos.forEach(i => i.onload = desenhar);
 nomeEl.addEventListener('input', desenhar);
@@ -176,8 +177,13 @@ msgEl.addEventListener('input', () => {
         JSON.stringify({texto: msgEl.value, quando: Date.now()}));
   }catch(e){}
 });
+let arquivoPronto = null;
+function atualizarArquivo(){
+  cv.toBlob(b => { arquivoPronto = new File([b], 'cartao_natal.png', {type:'image/png'}); }, 'image/png');
+}
 function arquivo(cb){
-  cv.toBlob(b => cb(new File([b], 'cartao_natal.png', {type:'image/png'})), 'image/png');
+  if(arquivoPronto) cb(arquivoPronto);
+  else cv.toBlob(b => cb(new File([b], 'cartao_natal.png', {type:'image/png'})), 'image/png');
 }
 function baixar(f){
   const a = document.createElement('a');
@@ -186,7 +192,13 @@ function baixar(f){
 async function compartilharImagem(app){
   arquivo(async f => {
     if(navigator.canShare && navigator.canShare({files:[f]})){
-      try{ await navigator.share({files:[f], title:'Feliz Natal'}); }catch(e){}
+      try{ await navigator.share({files:[f], title:'Feliz Natal'}); }
+      catch(e){
+        if(e && e.name !== 'AbortError'){
+          baixar(f);
+          alert('Imagem baixada. Abra o ' + app + ' e anexe o cartão da galeria.');
+        }
+      }
     } else {
       baixar(f);
       alert('Imagem baixada. Abra o ' + app + ' e anexe o cartão da galeria.');
