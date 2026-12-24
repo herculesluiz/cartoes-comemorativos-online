@@ -108,8 +108,39 @@ CARTOES.forEach((c, i) => {
   f.onclick = () => { atual = i; marcar(); desenhar(); };
   modelos.appendChild(f);
 });
+// modelo especial: foto enviada pela pessoa
+let fotoUsuario = null, fotoClara = true;
+const figFoto = document.createElement('figure');
+figFoto.innerHTML = '<div style="width:86px;height:108px;border-radius:10px;border:3px dashed #922028;display:flex;align-items:center;justify-content:center;font-size:30px;background:#fff">📷</div><figcaption>Sua foto</figcaption>';
+const inputFoto = document.createElement('input');
+inputFoto.type = 'file'; inputFoto.accept = 'image/*'; inputFoto.style.display = 'none';
+document.body.appendChild(inputFoto);
+figFoto.onclick = () => inputFoto.click();
+modelos.appendChild(figFoto);
+inputFoto.onchange = () => {
+  const arq = inputFoto.files[0];
+  if(!arq) return;
+  const img = new Image();
+  img.onload = () => {
+    fotoUsuario = img;
+    // analisa o brilho medio da foto para escolher veu e cor do texto
+    const tmp = document.createElement('canvas'); tmp.width = 54; tmp.height = 68;
+    const tctx = tmp.getContext('2d');
+    tctx.drawImage(img, 0, 0, 54, 68);
+    const dados = tctx.getImageData(0, 0, 54, 68).data;
+    let soma = 0;
+    for(let i = 0; i < dados.length; i += 4)
+      soma += 0.299 * dados[i] + 0.587 * dados[i+1] + 0.114 * dados[i+2];
+    fotoClara = (soma / (dados.length / 4)) > 140;
+    atual = -1;
+    marcar();
+    desenhar();
+  };
+  img.src = URL.createObjectURL(arq);
+};
 function marcar(){
-  [...modelos.children].forEach((f, i) => f.classList.toggle('sel', i === atual));
+  [...modelos.children].forEach((f, i) =>
+    f.classList.toggle('sel', atual === -1 ? i === modelos.children.length - 1 : i === atual));
 }
 function centro(texto, x, y, fonte, cor){
   ctx.font = fonte; ctx.fillStyle = cor; ctx.textAlign = 'center';
@@ -130,7 +161,88 @@ function quebrar(texto, fonte, larguraMax){
   }
   return linhas;
 }
+function desenharFoto(){
+  const cx = 540;
+  // foto cobrindo o cartao inteiro
+  const escala = Math.max(1080 / fotoUsuario.width, 1350 / fotoUsuario.height);
+  const w = fotoUsuario.width * escala, h = fotoUsuario.height * escala;
+  ctx.drawImage(fotoUsuario, (1080 - w) / 2, (1350 - h) / 2, w, h);
+  // veu conforme o contraste da foto
+  const veu = ctx.createLinearGradient(0, 0, 0, 1350);
+  if(fotoClara){
+    veu.addColorStop(0, 'rgba(255,250,238,0.88)');
+    veu.addColorStop(0.55, 'rgba(255,250,238,0.55)');
+    veu.addColorStop(1, 'rgba(255,250,238,0.25)');
+  } else {
+    veu.addColorStop(0, 'rgba(10,20,40,0.72)');
+    veu.addColorStop(0.55, 'rgba(10,20,40,0.45)');
+    veu.addColorStop(1, 'rgba(10,20,40,0.30)');
+  }
+  ctx.fillStyle = veu; ctx.fillRect(0, 0, 1080, 1350);
+  // moldura natalina: faixa verde com bolinhas e neve
+  ctx.strokeStyle = '#264a34'; ctx.lineWidth = 26;
+  ctx.strokeRect(13, 13, 1054, 1324);
+  const cores = ['#c41e2a', '#f0cd6e', '#ffffff'];
+  let k = 0;
+  for(let x = 60; x < 1080; x += 86){
+    ctx.fillStyle = cores[k++ % 3];
+    ctx.beginPath(); ctx.arc(x, 26, 11, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, 1324, 11, 0, 7); ctx.fill();
+  }
+  for(let y = 110; y < 1350; y += 86){
+    ctx.fillStyle = cores[k++ % 3];
+    ctx.beginPath(); ctx.arc(26, y, 11, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(1054, y, 11, 0, 7); ctx.fill();
+  }
+  // neve
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for(let i = 0; i < 160; i++){
+    ctx.beginPath();
+    ctx.arc(rnd() * 1080, rnd() * 1350, 1.5 + rnd() * 3, 0, 7);
+    ctx.fill();
+  }
+  const corTitulo = fotoClara ? '#264a34' : '#ffffff';
+  const corDestaque = fotoClara ? '#922028' : '#ffd98a';
+  const corTexto = fotoClara ? '#3c3a30' : '#f2f5fb';
+  let y = 150;
+  centro('Feliz Natal', cx, y + 92, 'bold 104px Georgia, serif', corTitulo);
+  y += 160;
+  ctx.strokeStyle = corDestaque; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(cx - 150, y); ctx.lineTo(cx - 26, y);
+  ctx.moveTo(cx + 26, y); ctx.lineTo(cx + 150, y); ctx.stroke();
+  ctx.fillStyle = corDestaque; ctx.beginPath(); ctx.arc(cx, y, 8, 0, 7); ctx.fill();
+  const nome = nomeEl.value.trim();
+  y += 70;
+  if(nome){
+    let t = 88;
+    ctx.font = 'italic ' + t + 'px Georgia, serif';
+    while(t > 38 && ctx.measureText(nome + ',').width > 820){
+      t -= 4; ctx.font = 'italic ' + t + 'px Georgia, serif';
+    }
+    centro(nome + ',', cx, y + t * 0.85, 'italic ' + t + 'px Georgia, serif', corDestaque);
+    y += t + 46;
+  } else y += 60;
+  const mensagem = (usarMsg.checked && msgEl.value.trim()) ? msgEl.value.trim()
+    : 'Que o Natal encha o seu coração de paz, saúde e alegria, e que o Ano Novo venha com muitas conquistas!';
+  for(const l of quebrar(mensagem, '37px Georgia, serif', 800)){
+    centro(l, cx, y, '37px Georgia, serif', corTexto); y += 54;
+  }
+  if(assinatura){
+    const textoAss = 'Com carinho, ' + assinatura;
+    ctx.font = 'italic bold 46px Georgia, serif';
+    const larg = ctx.measureText(textoAss).width + 56;
+    ctx.save();
+    ctx.fillStyle = fotoClara ? 'rgba(255,250,238,0.88)' : 'rgba(0,0,0,0.50)';
+    ctx.beginPath(); ctx.roundRect(cx - larg / 2, 1245 - 52, larg, 74, 37); ctx.fill();
+    centro(textoAss, cx, 1245, 'italic bold 46px Georgia, serif', corDestaque);
+    ctx.restore();
+  }
+  atualizarArquivo();
+}
 function desenhar(){
+  if(atual === -1 && fotoUsuario){ desenharFoto(); return; }
   const c = CARTOES[atual], cx = c.cx;
   ctx.drawImage(fundos[atual], 0, 0, 1080, 1350);
   let y = c.topo;
@@ -285,7 +397,7 @@ async function registrarGeracao(){
       method:'POST',
       headers:{'apikey':SUPABASE_ANON, 'Authorization':'Bearer ' + SUPABASE_ANON,
                'Content-Type':'application/json', 'Prefer':'return=minimal'},
-      body: JSON.stringify({modelo: CARTOES[atual].nome, nome: nomeEl.value.trim() || null, ...local})
+      body: JSON.stringify({modelo: atual === -1 ? 'Sua foto' : CARTOES[atual].nome, nome: nomeEl.value.trim() || null, ...local})
     });
   }catch(e){}
 }
