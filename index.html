@@ -30,6 +30,8 @@ label.opcao{display:block;margin:12px auto;font-size:16px}
 canvas{width:92%;max-width:440px;border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.25);margin:14px 0}
 button{display:block;width:92%;max-width:440px;margin:10px auto;font-size:19px;font-weight:600;padding:16px;border:0;border-radius:14px;cursor:pointer}
 #whats{background:#25d366;color:#fff}
+#insta{background:linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888);color:#fff}
+#email{background:#0b5cad;color:#fff}
 #baixar{background:#264a34;color:#fff}
 </style></head><body>
 <header>
@@ -48,6 +50,8 @@ button{display:block;width:92%;max-width:440px;margin:10px auto;font-size:19px;f
 <textarea id="msg" placeholder="Escreva sua mensagem de Natal..."></textarea>
 <br><canvas id="cartao" width="1080" height="1350"></canvas>
 <button id="whats">Compartilhar no WhatsApp</button>
+<button id="insta">Compartilhar no Instagram</button>
+<button id="email">Compartilhar por e-mail</button>
 <button id="baixar">Baixar imagem</button>
 <p class="aviso">Ao gerar um cartão, registramos o modelo escolhido, o nome digitado e a cidade aproximada (pelo IP) apenas para as estatísticas da página Curiosidades.</p>
 </section>
@@ -152,10 +156,24 @@ function baixar(f){
   const a = document.createElement('a');
   a.href = URL.createObjectURL(f); a.download = 'cartao_natal.png'; a.click();
 }
-document.getElementById('whats').onclick = () => arquivo(async f => {
-  if(navigator.canShare && navigator.canShare({files:[f]})){
-    try{ await navigator.share({files:[f], title:'Feliz Natal'}); }catch(e){}
-  } else { baixar(f); alert('Imagem baixada. Abra o WhatsApp e anexe o cartão da galeria.'); }
+async function compartilharImagem(app){
+  arquivo(async f => {
+    if(navigator.canShare && navigator.canShare({files:[f]})){
+      try{ await navigator.share({files:[f], title:'Feliz Natal'}); }catch(e){}
+    } else {
+      baixar(f);
+      alert('Imagem baixada. Abra o ' + app + ' e anexe o cartão da galeria.');
+    }
+  });
+}
+document.getElementById('whats').onclick = () => compartilharImagem('WhatsApp');
+document.getElementById('insta').onclick = () => compartilharImagem('Instagram');
+document.getElementById('email').onclick = () => arquivo(f => {
+  baixar(f);
+  const nome = nomeEl.value.trim();
+  const assunto = encodeURIComponent('Feliz Natal' + (nome ? ', ' + nome : '') + '!');
+  const corpo = encodeURIComponent('Preparei um cartão de Natal para você. Ele foi baixado neste aparelho; anexe a imagem cartao_natal.png a este e-mail antes de enviar.\n\nFeliz Natal!');
+  setTimeout(() => { location.href = 'mailto:?subject=' + assunto + '&body=' + corpo; }, 600);
 });
 document.getElementById('baixar').onclick = () => arquivo(baixar);
 marcar();
@@ -255,6 +273,6 @@ async function atualizarCuriosidades(){
 }
 
 // registra cada geracao (compartilhar ou baixar)
-document.getElementById('whats').addEventListener('click', registrarGeracao);
-document.getElementById('baixar').addEventListener('click', registrarGeracao);
+['whats','insta','email','baixar'].forEach(id =>
+  document.getElementById(id).addEventListener('click', registrarGeracao));
 </script></body></html>
