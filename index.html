@@ -43,14 +43,13 @@ button{display:block;width:92%;max-width:440px;margin:10px auto;font-size:19px;f
 </header>
 <section id="principal">
 <h1>Cartões Comemorativos Online</h1>
-<p class="sub">Escolha o modelo, digite o nome e compartilhe no WhatsApp.</p>
+<p class="sub">Escolha o modelo, digite o nome e compartilhe nas redes sociais.</p>
 <div id="modelos"></div>
 <input id="nome" type="text" placeholder="Nome da pessoa" autocomplete="off">
 <label class="opcao"><input type="checkbox" id="usarMsg"> Quero escrever minha própria mensagem</label>
 <textarea id="msg" placeholder="Escreva sua mensagem de Natal..."></textarea>
 <br><canvas id="cartao" width="1080" height="1350"></canvas>
-<button id="whats">Compartilhar no WhatsApp</button>
-<button id="insta">Compartilhar no Instagram</button>
+<button id="whats">Compartilhar nas redes sociais</button>
 <button id="email">Compartilhar por e-mail</button>
 <button id="baixar">Baixar imagem</button>
 <p class="aviso">Ao gerar um cartão, registramos o modelo escolhido, o nome digitado e a cidade aproximada (pelo IP) apenas para as estatísticas da página Curiosidades.</p>
@@ -166,8 +165,7 @@ async function compartilharImagem(app){
     }
   });
 }
-document.getElementById('whats').onclick = () => compartilharImagem('WhatsApp');
-document.getElementById('insta').onclick = () => compartilharImagem('Instagram');
+document.getElementById('whats').onclick = () => compartilharImagem('aplicativo de redes sociais');
 document.getElementById('email').onclick = () => arquivo(f => {
   baixar(f);
   const nome = nomeEl.value.trim();
@@ -280,6 +278,6 @@ async function atualizarCuriosidades(){
 }
 
 // registra cada geracao (compartilhar ou baixar)
-['whats','insta','email','baixar'].forEach(id =>
+['whats','email','baixar'].forEach(id =>
   document.getElementById(id).addEventListener('click', registrarGeracao));
 </script></body></html>
