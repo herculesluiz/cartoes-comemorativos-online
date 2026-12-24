@@ -149,6 +149,26 @@ usarMsg.addEventListener('change', () => {
   msgEl.style.display = usarMsg.checked ? 'block' : 'none';
   desenhar();
 });
+
+// lembra a ultima mensagem escrita por 2 dias neste aparelho
+const DOIS_DIAS = 2 * 24 * 60 * 60 * 1000;
+try{
+  const salva = JSON.parse(localStorage.getItem('ultimaMensagem') || 'null');
+  if(salva && salva.texto && Date.now() - salva.quando < DOIS_DIAS){
+    msgEl.value = salva.texto;
+    usarMsg.checked = true;
+    msgEl.style.display = 'block';
+  } else if(salva){
+    localStorage.removeItem('ultimaMensagem');
+  }
+}catch(e){}
+msgEl.addEventListener('input', () => {
+  try{
+    if(msgEl.value.trim())
+      localStorage.setItem('ultimaMensagem',
+        JSON.stringify({texto: msgEl.value, quando: Date.now()}));
+  }catch(e){}
+});
 function arquivo(cb){
   cv.toBlob(b => cb(new File([b], 'cartao_natal.png', {type:'image/png'})), 'image/png');
 }
