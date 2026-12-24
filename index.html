@@ -156,9 +156,16 @@ function desenhar(){
   for(const l of linhas){ centro(l, cx, y, '37px Georgia, serif', c.texto); y += 54; }
   if(assinatura){
     const sx = cx > 600 ? 770 : 540;
+    const textoAss = 'Com carinho, ' + assinatura;
+    ctx.font = 'italic bold 46px Georgia, serif';
+    const larg = ctx.measureText(textoAss).width + 56;
+    const claro = ['#922028', '#264a34'].includes(c.destaque);
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 2;
-    centro('Com carinho, ' + assinatura, sx, 1245, 'italic bold 46px Georgia, serif', c.destaque);
+    ctx.fillStyle = claro ? 'rgba(255,250,238,0.82)' : 'rgba(0,0,0,0.45)';
+    ctx.beginPath();
+    ctx.roundRect(sx - larg / 2, 1245 - 52, larg, 74, 37);
+    ctx.fill();
+    centro(textoAss, sx, 1245, 'italic bold 46px Georgia, serif', c.destaque);
     ctx.restore();
   }
   atualizarArquivo();
