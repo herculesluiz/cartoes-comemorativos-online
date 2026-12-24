@@ -55,7 +55,7 @@ button{display:block;width:92%;max-width:440px;margin:10px auto;font-size:19px;f
   <h2>Curiosidades</h2>
   <div class="cartao-stat">
     <div id="total">0</div>
-    <p style="text-align:center;margin:4px 0">cartões gerados neste aparelho</p>
+    <p style="text-align:center;margin:4px 0">cartões gerados</p>
   </div>
   <div class="cartao-stat">
     <h3>Modelos mais usados</h3>
@@ -167,29 +167,38 @@ function mostrar(curiosidades){
 document.getElementById('navPrincipal').onclick = e => { e.preventDefault(); mostrar(false); };
 document.getElementById('navCuriosidades').onclick = e => { e.preventDefault(); mostrar(true); };
 
-// estatisticas guardadas neste aparelho
-function lerStats(){
-  try{ return JSON.parse(localStorage.getItem('cartoesStats')) || {total:0, modelos:{}, locais:[]}; }
-  catch(e){ return {total:0, modelos:{}, locais:[]}; }
-}
+// estatisticas no Supabase (todos os visitantes)
+const SUPABASE_URL = 'https://cejtbrdbawgysuujcbih.supabase.co';
+const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlanRicmRiYXdneXN1dWpjYmloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNDU5NTEsImV4cCI6MjExMzcyMTk1MX0.SgUB7hpWxKBSmCzGaJixwlguiUW_cyBWkuxtLC92Qsk';
 async function registrarGeracao(){
-  const st = lerStats();
-  st.total++;
-  const nomeModelo = CARTOES[atual].nome;
-  st.modelos[nomeModelo] = (st.modelos[nomeModelo] || 0) + 1;
-  localStorage.setItem('cartoesStats', JSON.stringify(st));
+  let local = {};
   try{
     const r = await fetch('https://ipapi.co/json/');
     const d = await r.json();
-    if(d && d.latitude && d.longitude){
-      const st2 = lerStats();
-      st2.locais.push({lat:d.latitude, lon:d.longitude, cidade:d.city || '', uf:d.region_code || ''});
-      localStorage.setItem('cartoesStats', JSON.stringify(st2));
-    }
+    if(d) local = {cidade:d.city || null, uf:d.region_code || null,
+                    lat:d.latitude || null, lon:d.longitude || null};
+  }catch(e){}
+  try{
+    await fetch(SUPABASE_URL + '/rest/v1/cartoes_gerados', {
+      method:'POST',
+      headers:{'apikey':SUPABASE_ANON, 'Authorization':'Bearer ' + SUPABASE_ANON,
+               'Content-Type':'application/json', 'Prefer':'return=minimal'},
+      body: JSON.stringify({modelo: CARTOES[atual].nome, ...local})
+    });
   }catch(e){}
 }
-function atualizarCuriosidades(){
-  const st = lerStats();
+async function atualizarCuriosidades(){
+  let st = {total:0, modelos:{}, locais:[]};
+  try{
+    const r = await fetch(SUPABASE_URL + '/rest/v1/cartoes_gerados?select=modelo,cidade,uf,lat,lon&limit=10000',
+      {headers:{'apikey':SUPABASE_ANON, 'Authorization':'Bearer ' + SUPABASE_ANON}});
+    const linhas = await r.json();
+    st.total = linhas.length;
+    linhas.forEach(l => {
+      st.modelos[l.modelo] = (st.modelos[l.modelo] || 0) + 1;
+      if(l.lat && l.lon) st.locais.push({lat:l.lat, lon:l.lon, cidade:l.cidade || '', uf:l.uf || ''});
+    });
+  }catch(e){}
   document.getElementById('total').textContent = st.total;
   const div = document.getElementById('modelosStat');
   div.innerHTML = '';
