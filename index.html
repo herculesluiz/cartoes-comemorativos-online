@@ -322,7 +322,7 @@ async function atualizarCuriosidades(){
 // exige nome preenchido para gerar/compartilhar e so entao contabiliza
 function nomePreenchido(){
   if(nomeEl.value.trim()) return true;
-  alert('Digite o nome da pessoa para gerar o cartão.');
+  if(confirm('Você quer gerar o cartão sem nome mesmo?')) return true;
   nomeEl.focus();
   nomeEl.scrollIntoView({behavior:'smooth', block:'center'});
   return false;
