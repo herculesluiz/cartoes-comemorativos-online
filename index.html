@@ -2,6 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cartões Comemorativos Online</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 body{font-family:-apple-system,Georgia,serif;background:#f7f1e3;margin:0;padding:0 16px 16px;text-align:center;color:#3c3a30}
 header{position:sticky;top:0;background:#264a34;color:#fff;margin:0 -16px 14px;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;z-index:10;box-shadow:0 2px 10px rgba(0,0,0,.2)}
@@ -30,7 +31,6 @@ canvas{width:92%;max-width:440px;border-radius:14px;box-shadow:0 6px 24px rgba(0
 button{display:block;width:92%;max-width:440px;margin:10px auto;font-size:19px;font-weight:600;padding:16px;border:0;border-radius:14px;cursor:pointer}
 #whats{background:#25d366;color:#fff}
 #baixar{background:#264a34;color:#fff}
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </style></head><body>
 <header>
   <span class="logo">🎄 Cartões Comemorativos</span>
@@ -49,7 +49,7 @@ button{display:block;width:92%;max-width:440px;margin:10px auto;font-size:19px;f
 <br><canvas id="cartao" width="1080" height="1350"></canvas>
 <button id="whats">Compartilhar no WhatsApp</button>
 <button id="baixar">Baixar imagem</button>
-<p class="aviso">Ao gerar um cartão, registramos o modelo escolhido e a cidade aproximada (pelo IP) apenas para as estatísticas da página Curiosidades.</p>
+<p class="aviso">Ao gerar um cartão, registramos o modelo escolhido, o nome digitado e a cidade aproximada (pelo IP) apenas para as estatísticas da página Curiosidades.</p>
 </section>
 <section id="curiosidades">
   <h2>Curiosidades</h2>
@@ -60,6 +60,14 @@ button{display:block;width:92%;max-width:440px;margin:10px auto;font-size:19px;f
   <div class="cartao-stat">
     <h3>Modelos mais usados</h3>
     <div id="modelosStat"></div>
+  </div>
+  <div class="cartao-stat">
+    <h3>Top 10 nomes femininos</h3>
+    <ol id="topFeminino"></ol>
+  </div>
+  <div class="cartao-stat">
+    <h3>Top 10 nomes masculinos</h3>
+    <ol id="topMasculino"></ol>
   </div>
   <div class="cartao-stat">
     <h3>De onde estão gerando os cartões</h3>
@@ -183,19 +191,21 @@ async function registrarGeracao(){
       method:'POST',
       headers:{'apikey':SUPABASE_ANON, 'Authorization':'Bearer ' + SUPABASE_ANON,
                'Content-Type':'application/json', 'Prefer':'return=minimal'},
-      body: JSON.stringify({modelo: CARTOES[atual].nome, ...local})
+      body: JSON.stringify({modelo: CARTOES[atual].nome, nome: nomeEl.value.trim() || null, ...local})
     });
   }catch(e){}
 }
 async function atualizarCuriosidades(){
   let st = {total:0, modelos:{}, locais:[]};
   try{
-    const r = await fetch(SUPABASE_URL + '/rest/v1/cartoes_gerados?select=modelo,cidade,uf,lat,lon&limit=10000',
+    const r = await fetch(SUPABASE_URL + '/rest/v1/cartoes_gerados?select=modelo,nome,cidade,uf,lat,lon&limit=10000',
       {headers:{'apikey':SUPABASE_ANON, 'Authorization':'Bearer ' + SUPABASE_ANON}});
     const linhas = await r.json();
     st.total = linhas.length;
+    st.nomes = [];
     linhas.forEach(l => {
       st.modelos[l.modelo] = (st.modelos[l.modelo] || 0) + 1;
+      if(l.nome) st.nomes.push(l.nome);
       if(l.lat && l.lon) st.locais.push({lat:l.lat, lon:l.lon, cidade:l.cidade || '', uf:l.uf || ''});
     });
   }catch(e){}
@@ -207,6 +217,30 @@ async function atualizarCuriosidades(){
     const pct = st.total ? Math.round(qtd / st.total * 100) : 0;
     div.innerHTML += '<div>' + c.nome + ' — ' + pct + '% (' + qtd + ')</div>' +
       '<div class="barra"><div style="width:' + pct + '%"></div></div>';
+  });
+  const FEM = ['maria','ana','julia','juliana','fernanda','patricia','aline','camila','amanda','bruna','jessica','leticia','larissa','mariana','vanessa','tatiane','renata','carla','daniela','gabriela','beatriz','luana','alice','laura','manuela','valentina','sophia','helena','isabella','lorena','livia','giovanna','eduarda','rafaela','clara','cecilia','eloa','antonella','mavie','aylla','isis','elisa','liz','aurora','maya','zaya','pereira','aparecida','fatima','lucia','vera','sonia','regina','claudia','adriana','simone','cristiane','fabiana','priscila','debora','elaine','rosana','marcia','silvia','andrea','monica','luciana','kelly','viviane','raquel','sandra','angela','teresa','rita','rose','isabel','joana','francisca','antonia','raimunda','sebastiana','conceicao','socorro','graca','nazare','carmem','dolores','lourdes','ivone','neusa','marlene','cleusa','dirce','izaura','walquiria','sirlei','geusa','milena','thais','taina','karina','bianca','natalia','carolina','barbara','amalia','otilia','zelia','nilda','vania','leila','sueli','mirian','rosangela','eliane','cintia','jaqueline','michele','gisele','daniele','fabiane','aline','erica','veronica','patricia'];
+  const MASC = ['joao','jose','antonio','francisco','carlos','paulo','pedro','lucas','luiz','luis','marcos','gabriel','rafael','daniel','marcelo','bruno','eduardo','felipe','rodrigo','manoel','manuel','nelson','roberto','fernando','fabio','leonardo','gustavo','guilherme','diego','leandro','thiago','tiago','andre','anderson','ricardo','jorge','alexandre','sergio','renato','adriano','fabiano','mauricio','vagner','wagner','claudio','marcio','julio','cesar','reginaldo','edson','gilberto','sidnei','wellington','rogerio','samuel','davi','miguel','arthur','bernardo','heitor','theo','gael','ravi','noah','isaac','benjamin','calebe','samuel','joaquim','levi','vicente','otavio','augusto','henrique','enzo','pietro','lorenzo','nicolas','matheus','mateus','vinicius','caio','igor','hugo','vitor','victor','jonatas','jonathan','wellington','hercules','sebastiao','raimundo','vicente','geraldo','osvaldo','valdir','jair','milton','edmilson','ivan','jose','valdemar','cicero','otacilio','nivaldo','genival','severino','cosme','damiao','expedito','lourival'];
+  function generoDoNome(nome){
+    const primeiro = nome.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+/)[0];
+    if(FEM.includes(primeiro)) return 'F';
+    if(MASC.includes(primeiro)) return 'M';
+    if(primeiro.endsWith('a')) return 'F';
+    if(/(o|os|us|son|ton|el|er|or|im|an|en|in|on)$/.test(primeiro)) return 'M';
+    return null;
+  }
+  const contagem = {F:{}, M:{}};
+  (st.nomes || []).forEach(n => {
+    const g = generoDoNome(n);
+    if(!g) return;
+    const chave = n.trim().split(/\s+/)[0];
+    const rotulo = chave.charAt(0).toUpperCase() + chave.slice(1).toLowerCase();
+    contagem[g][rotulo] = (contagem[g][rotulo] || 0) + 1;
+  });
+  [['topFeminino','F'], ['topMasculino','M']].forEach(([id, g]) => {
+    const top = Object.entries(contagem[g]).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    document.getElementById(id).innerHTML = top.length
+      ? top.map(([n, q]) => '<li>' + n + ' — ' + q + (q === 1 ? ' cartão' : ' cartões') + '</li>').join('')
+      : '<li>Ainda sem nomes registrados</li>';
   });
   if(!mapa){
     mapa = L.map('mapa').setView([-14.2, -51.9], 4);
