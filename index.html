@@ -383,6 +383,23 @@ document.getElementById('email').onclick = () => arquivo(f => {
 document.getElementById('baixar').onclick = () => arquivo(baixar);
 marcar();
 
+// ordena os modelos pelos mais usados nas estatisticas
+(async () => {
+  try{
+    const r = await fetch('https://cejtbrdbawgysuujcbih.supabase.co/rest/v1/cartoes_gerados?select=modelo&limit=10000',
+      {headers:{'apikey':'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlanRicmRiYXdneXN1dWpjYmloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNDU5NTEsImV4cCI6MjExMzcyMTk1MX0.SgUB7hpWxKBSmCzGaJixwlguiUW_cyBWkuxtLC92Qsk',
+                'Authorization':'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImNlanRicmRiYXdneXN1dWpjYmloIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTgxNDU5NTEsImV4cCI6MjExMzcyMTk1MX0.SgUB7hpWxKBSmCzGaJixwlguiUW_cyBWkuxtLC92Qsk'}});
+    const linhas = await r.json();
+    if(!Array.isArray(linhas) || !linhas.length) return;
+    const contagem = {};
+    linhas.forEach(l => contagem[l.modelo] = (contagem[l.modelo] || 0) + 1);
+    const figuras = [...modelos.children];
+    const nomeDe = f => f.querySelector('figcaption').textContent;
+    figuras.sort((a, b) => (contagem[nomeDe(b)] || 0) - (contagem[nomeDe(a)] || 0));
+    figuras.forEach(f => modelos.appendChild(f));
+  }catch(e){}
+})();
+
 // contador de acessos (uma vez por visita)
 if(!sessionStorage.getItem('acessoContado')){
   sessionStorage.setItem('acessoContado', '1');
