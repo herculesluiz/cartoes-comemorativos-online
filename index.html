@@ -161,8 +161,9 @@ inputFoto.onchange = () => {
   img.src = URL.createObjectURL(arq);
 };
 function marcar(){
-  [...modelos.children].forEach((f, i) =>
-    f.classList.toggle('sel', atual === -1 ? i === modelos.children.length - 1 : i === atual));
+  [...modelos.children].forEach(f =>
+    f.classList.toggle('sel', atual === -1 ? f === figFoto
+      : f.querySelector('figcaption').textContent === CARTOES[atual].nome));
 }
 function centro(texto, x, y, fonte, cor){
   ctx.font = fonte; ctx.fillStyle = cor; ctx.textAlign = 'center';
