@@ -497,7 +497,7 @@ async function atualizarCuriosidades(){
     contagem[g][rotulo] = (contagem[g][rotulo] || 0) + 1;
   });
   [['topFeminino','F'], ['topMasculino','M']].forEach(([id, g]) => {
-    const top = Object.entries(contagem[g]).filter(([, q]) => q >= 3).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    const top = Object.entries(contagem[g]).filter(([, q]) => q >= 5).sort((a, b) => b[1] - a[1]).slice(0, 10);
     document.getElementById(id).innerHTML = top.length
       ? top.map(([n, q]) => '<li>' + n + ' — ' + q + (q === 1 ? ' cartão' : ' cartões') + '</li>').join('')
       :  '<li>Ainda sem nomes suficientes</li>';
