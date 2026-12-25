@@ -331,8 +331,15 @@ function desenharFoto(){
   } else y += 56;
   const mensagem = (usarMsg.checked && msgEl.value.trim()) ? msgEl.value.trim()
     : ({ano:'Que 2027 traga saúde, paz e muitas conquistas para você e sua família. Feliz Ano Novo!', aniv:'Que o seu dia seja repleto de saúde, alegria e pessoas queridas por perto. Feliz aniversário!', natal:'Que o Natal encha o seu coração de paz, saúde e alegria, e que o Ano Novo venha com muitas conquistas!'}[categoriaAtual]);
-  for(const l of quebrar(mensagem, '40px Georgia, serif', 760)){
-    centro(l, cx, y, '40px Georgia, serif', corTexto); y += 62;
+  // encolhe a mensagem se preciso para caber no painel de vidro (fundo em 880)
+  let fonteFoto = 40, linhasFoto = quebrar(mensagem, fonteFoto + 'px Georgia, serif', 760);
+  while(fonteFoto > 26 && y + (linhasFoto.length - 1) * (62 * fonteFoto / 40) > 845){
+    fonteFoto -= 2;
+    linhasFoto = quebrar(mensagem, fonteFoto + 'px Georgia, serif', 760);
+  }
+  for(const l of linhasFoto){
+    centro(l, cx, y, fonteFoto + 'px Georgia, serif', corTexto);
+    y += 62 * fonteFoto / 40;
   }
   if(assinatura){
     const textoAss = 'Com carinho, ' + assinatura;
@@ -360,31 +367,54 @@ function desenhar(){
     ctx.shadowBlur = 7;
     ctx.shadowOffsetY = 2;
   }
-  let y = c.topo;
+  const nome = nomeEl.value.trim();
+  const mensagem = (usarMsg.checked && msgEl.value.trim()) ? msgEl.value.trim() : c.mensagem;
+  // tamanho do nome (auto-shrink) antes do layout
+  let tNome = 88;
+  if(nome){
+    ctx.font = 'italic ' + tNome + 'px Georgia, serif';
+    while(tNome > 38 && ctx.measureText(nome + ',').width > 680){
+      tNome -= 4; ctx.font = 'italic ' + tNome + 'px Georgia, serif';
+    }
+  }
+  // solver anti-sobreposicao: assinatura desce conforme a mensagem;
+  // se nao couber, a fonte da mensagem encolhe (41 -> 30) e, no extremo,
+  // o bloco inteiro sobe. Garante margem minima de 24px ate a pilula.
+  const larguraMsg = cx > 600 ? 600 : 760;
+  const yMsg0 = c.topo + 160 + 70 + (nome ? tNome + 46 : 60);
+  let fonteTam = 41, desloc = 0, linhas = null, entrelinha = 58, fimMsg = 0, sigY = c.ass_y;
+  const tentar = (tam, desl) => {
+    const ls = quebrar(mensagem, 'bold ' + tam + 'px Georgia, serif', larguraMsg);
+    const lh = 58 * tam / 41;
+    const fim = yMsg0 - desl + (ls.length - 1) * lh;
+    const sy = Math.min(1245, Math.max(c.ass_y, fim + 76));
+    const cabe = assinatura ? (fim + 76 <= 1245) : (fim <= 1300);
+    return {ls, lh, fim, sy, cabe};
+  };
+  let sol = tentar(41, 0);
+  while(!sol.cabe && fonteTam > 30){ fonteTam -= 1; sol = tentar(fonteTam, 0); }
+  while(!sol.cabe && desloc < Math.max(60, c.topo - 90)){
+    desloc += 10; sol = tentar(fonteTam, desloc);
+  }
+  while(!sol.cabe && fonteTam > 24){ fonteTam -= 1; sol = tentar(fonteTam, desloc); }
+  linhas = sol.ls; entrelinha = sol.lh; fimMsg = sol.fim; sigY = sol.sy;
+  const fonteMsg = 'bold ' + fonteTam + 'px Georgia, serif';
+  let y = c.topo - desloc;
   centro(SAUDACOES[c.cat], cx, y + 92, 'bold ' + (c.cat === 'natal' ? 104 : 82) + 'px Georgia, serif', c.titulo);
   y += 160;
   ctx.strokeStyle = c.destaque; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.moveTo(cx - 150, y); ctx.lineTo(cx - 26, y);
   ctx.moveTo(cx + 26, y); ctx.lineTo(cx + 150, y); ctx.stroke();
   ctx.fillStyle = c.destaque; ctx.beginPath(); ctx.arc(cx, y, 8, 0, 7); ctx.fill();
-  const nome = nomeEl.value.trim();
   y += 70;
   if(nome){
-    let t = 88;
-    ctx.font = 'italic ' + t + 'px Georgia, serif';
-    while(t > 38 && ctx.measureText(nome + ',').width > 680){
-      t -= 4; ctx.font = 'italic ' + t + 'px Georgia, serif';
-    }
-    centro(nome + ',', cx, y + t * 0.85, 'italic ' + t + 'px Georgia, serif', c.destaque);
-    y += t + 46;
+    centro(nome + ',', cx, y + tNome * 0.85, 'italic ' + tNome + 'px Georgia, serif', c.destaque);
+    y += tNome + 46;
   } else y += 60;
-  const mensagem = (usarMsg.checked && msgEl.value.trim()) ? msgEl.value.trim() : c.mensagem;
-  const fonteMsg = 'bold 41px Georgia, serif';
-  const linhas = quebrar(mensagem, fonteMsg, cx > 600 ? 600 : 760);
-  for(const l of linhas){ centro(l, cx, y, fonteMsg, c.texto); y += 58; }
+  for(const l of linhas){ centro(l, cx, y, fonteMsg, c.texto); y += entrelinha; }
   ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
   if(assinatura){
-    const sx = c.ass_x, sy = c.ass_y;
+    const sx = c.ass_x, sy = sigY;
     const textoAss = 'Com carinho, ' + assinatura;
     ctx.font = 'italic bold 46px Georgia, serif';
     const larg = ctx.measureText(textoAss).width + 56;
