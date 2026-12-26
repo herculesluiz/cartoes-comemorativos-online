@@ -559,17 +559,23 @@ async function registrarGeracao(){
     ['https://get.geojs.io/v1/ip/geo.json', d => d && d.latitude && {cidade:d.city, uf:d.region, lat:parseFloat(d.latitude), lon:parseFloat(d.longitude)}],
     ['https://ipapi.co/json/', d => d && d.latitude && {cidade:d.city, uf:d.region_code, lat:d.latitude, lon:d.longitude}]
   ];
-  for(const [url, extrair] of fontes){
-    try{
-      const r = await fetch(url);
-      if(!r.ok) continue;
-      const achado = extrair(await r.json());
-      if(achado && achado.lat){ local = achado; break; }
-    }catch(e){}
-  }
+  // localizacao em paralelo com teto de 1,2s: nao pode atrasar nem
+  // impedir o registro (baixar/e-mail podem tirar o foco da pagina)
+  try{
+    local = await Promise.race([
+      Promise.any(fontes.map(async ([url, extrair]) => {
+        const r = await fetch(url);
+        if(!r.ok) throw new Error(url);
+        const achado = extrair(await r.json());
+        if(!achado || !achado.lat) throw new Error(url);
+        return achado;
+      })),
+      new Promise(res => setTimeout(() => res({}), 1200))
+    ]);
+  }catch(e){ local = {}; }
   try{
     await fetch(SUPABASE_URL + '/rest/v1/cartoes_gerados', {
-      method:'POST',
+      method:'POST', keepalive:true,
       headers:{'apikey':SUPABASE_ANON, 'Authorization':'Bearer ' + SUPABASE_ANON,
                'Content-Type':'application/json', 'Prefer':'return=minimal'},
       body: JSON.stringify({modelo: atual === -1 ? FOTO_STAT[categoriaAtual] : CARTOES[atual].nome, nome: nomeEl.value.trim() || null, ...local})
